@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CarFrontIcon } from "lucide-react"
+import { CarFrontIcon, LayoutDashboardIcon } from "lucide-react"
 
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { NavLinks } from "@/components/layout/nav-links"
@@ -35,13 +35,22 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Main" className="ml-2 hidden lg:block">
+        <nav
+          aria-label="Main"
+          className="ml-auto flex .hidden gap-2 lg:block"
+        >
           <NavLinks />
         </nav>
 
         {user ? (
           <div className="ml-auto flex items-center gap-2">
-            <span>welcome, {session.user.name} </span>
+            <span className="hidden max-w-40 truncate text-sm text-muted-foreground sm:inline">
+              {session.user.name}
+            </span>
+            <ButtonLink href="/dashboard" variant="outline" size="lg">
+              <LayoutDashboardIcon aria-hidden />
+              Dashboard
+            </ButtonLink>
             <Button onClick={handleSignOut} variant={"destructive"}>
               {/* <LogIn data-icon="inline-start" /> */}
               Sign out

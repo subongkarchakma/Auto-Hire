@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:backfill-roles": "node --env-file=.env scripts/backfill-roles.mjs",
+    "db:set-role": "node --env-file=.env scripts/set-role.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

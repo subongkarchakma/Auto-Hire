@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { auth } from "@/lib/auth"
+import { hasRole, parseRole, type Role } from "@/lib/auth/roles"
 import { safeNextPath } from "@/lib/safe-redirect"
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>
@@ -49,4 +50,27 @@ export async function requireSession(returnTo: string): Promise<Session> {
   }
 
   redirect(`/sign-in?next=${next}&error=auth-unavailable`)
+}
+
+/**
+ * Guards a server component by role. Signed-out visitors are handled by
+ * `requireSession`; an authenticated user whose role is not allowed is sent to
+ * the 403 page instead of a sign-in loop.
+ */
+export async function requireRole(
+  allowed: readonly Role[],
+  returnTo: string
+): Promise<Session> {
+  const session = await requireSession(returnTo)
+
+  if (!hasRole(session.user.role, allowed)) {
+    redirect("/forbidden")
+  }
+
+  return session
+}
+
+/** Normalises the stored role string for UI and layout use. */
+export function sessionRole(session: Session): Role {
+  return parseRole(session.user.role)
 }

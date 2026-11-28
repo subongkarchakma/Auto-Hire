@@ -22,3 +22,16 @@ export function formatShortDate(isoDate: string) {
 export function formatUsd(amount: number) {
   return usdFormatter.format(amount)
 }
+
+const monthYearFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+/** Formats an account timestamp (`Date` or ISO string) as "March 2026". */
+export function formatMonthYear(value: Date | string) {
+  const date = value instanceof Date ? value : new Date(value)
+
+  return Number.isNaN(date.getTime()) ? "—" : monthYearFormatter.format(date)
+}
