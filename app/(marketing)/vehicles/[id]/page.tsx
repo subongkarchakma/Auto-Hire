@@ -18,11 +18,8 @@ import { VehicleSpecs } from "@/components/vehicles/vehicle-specs"
 import { VehicleTerms } from "@/components/vehicles/vehicle-terms"
 import { Badge } from "@/components/ui/badge"
 import { requireSession } from "@/lib/auth/session"
-import {
-  categoryLabels,
-  getRelatedVehicles,
-  getVehicleById,
-} from "@/lib/data/vehicles"
+import { categoryLabels, getRelatedVehicles } from "@/lib/data/vehicles"
+import { getVehicleById, getVehicles } from "@/lib/db/vehicles"
 import { formatShortDate } from "@/lib/format"
 
 type VehiclePageProps = {
@@ -44,7 +41,7 @@ export async function generateMetadata({
   params,
 }: VehiclePageProps): Promise<Metadata> {
   const { id } = await params
-  const vehicle = getVehicleById(id)
+  const vehicle = await getVehicleById(id)
 
   if (!vehicle) {
     return { title: "Vehicle not found" }
@@ -63,7 +60,7 @@ export default async function VehiclePage({ params }: VehiclePageProps) {
   // session here and fail closed if the auth service cannot be reached.
   await requireSession(`/vehicles/${id}`)
 
-  const vehicle = getVehicleById(id)
+  const vehicle = await getVehicleById(id)
 
   if (!vehicle) {
     notFound()
@@ -77,7 +74,7 @@ export default async function VehiclePage({ params }: VehiclePageProps) {
     })),
   ]
 
-  const related = getRelatedVehicles(vehicle)
+  const related = getRelatedVehicles(await getVehicles(), vehicle)
 
   return (
     <>

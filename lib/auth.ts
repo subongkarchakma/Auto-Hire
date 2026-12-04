@@ -1,13 +1,10 @@
 import { betterAuth } from "better-auth"
 import { admin, jwt } from "better-auth/plugins"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
-import { MongoClient } from "mongodb"
 
 import { ac, roles } from "@/lib/auth/access"
 import { parseRole } from "@/lib/auth/roles"
-
-const client = new MongoClient(process.env.BETTER_AUTH_DB_URI as string)
-const db = client.db("Auto-Hire")
+import { client, db } from "@/lib/db/mongo"
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {

@@ -32,8 +32,9 @@ export type VehicleTerms = {
 }
 
 /**
- * Shape of a rental listing. Mock values live in `lib/data/vehicles.ts`
- * and are not backed by a database yet.
+ * Shape of a rental listing. Records are seeded from
+ * `lib/data/vehicle-catalog.ts` into MongoDB and served through
+ * `lib/db/vehicles.ts`.
  */
 export type Vehicle = {
   id: string
@@ -56,6 +57,8 @@ export type Vehicle = {
   rating: number
   reviewCount: number
   location: string
+  /** IANA timezone of the pickup city; authoritative for all date logic. */
+  timezone: string
   available: boolean
   /** ISO date for the next available pickup when `available` is false. */
   availableFrom?: string

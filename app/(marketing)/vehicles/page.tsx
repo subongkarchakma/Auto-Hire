@@ -8,13 +8,9 @@ import {
   type VehicleFilterState,
 } from "@/components/vehicles/vehicle-filters"
 import { VehicleGrid } from "@/components/vehicles/vehicle-grid"
-import {
-  filterVehicles,
-  priceRange,
-  vehicleCategories,
-  vehicleLocations,
-  vehicles,
-} from "@/lib/data/vehicles"
+import { priceRange, vehicleLocations } from "@/lib/data/vehicle-catalog"
+import { filterVehicles, vehicleCategories } from "@/lib/data/vehicles"
+import { getVehicles } from "@/lib/db/vehicles"
 import type { VehicleCategory } from "@/lib/types/vehicle"
 
 export const metadata: Metadata = {
@@ -69,6 +65,8 @@ export default async function VehiclesPage({
   searchParams,
 }: VehiclesPageProps) {
   const filters = parseFilters(await searchParams)
+
+  const vehicles = await getVehicles()
 
   const results = filterVehicles(vehicles, {
     query: filters.query,

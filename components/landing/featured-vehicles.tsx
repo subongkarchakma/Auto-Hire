@@ -4,13 +4,19 @@ import { Reveal } from "@/components/motion/reveal"
 import { ButtonLink } from "@/components/shared/button-link"
 import { SectionHeading } from "@/components/shared/section-heading"
 import { VehicleCard } from "@/components/vehicles/vehicle-card"
-import { featuredVehicles } from "@/lib/data/vehicles"
+import { getVehicles } from "@/lib/db/vehicles"
 
 /**
- * Featured listings. Mock data for now; later phases will replace this with
- * approved vehicles from MongoDB (`.limit(6)`).
+ * Featured listings: the first six vehicles from MongoDB, in catalogue
+ * order. Renders nothing until the catalogue has been seeded.
  */
-export function FeaturedVehicles() {
+export async function FeaturedVehicles() {
+  const vehicles = (await getVehicles()).slice(0, 6)
+
+  if (vehicles.length === 0) {
+    return null
+  }
+
   return (
     <section
       aria-label="Featured vehicles"
@@ -35,7 +41,7 @@ export function FeaturedVehicles() {
         </p>
 
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredVehicles.map((vehicle, index) => (
+          {vehicles.map((vehicle, index) => (
             <li key={vehicle.id} className="h-full">
               <Reveal
                 once={false}

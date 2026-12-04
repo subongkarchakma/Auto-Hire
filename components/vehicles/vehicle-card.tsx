@@ -20,8 +20,8 @@ type VehicleCardProps = {
 }
 
 /**
- * Reusable listing card. Data comes from `lib/data/vehicles.ts` today and
- * from MongoDB later, so the props stay limited to a single `Vehicle`.
+ * Reusable listing card. Data comes from MongoDB via `lib/db/vehicles.ts`,
+ * so the props stay limited to a single `Vehicle`.
  */
 export function VehicleCard({ vehicle, className }: VehicleCardProps) {
   return (

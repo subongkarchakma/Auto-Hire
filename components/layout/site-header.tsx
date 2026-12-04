@@ -37,7 +37,7 @@ export function SiteHeader() {
 
         <nav
           aria-label="Main"
-          className="ml-auto flex .hidden gap-2 lg:block"
+          className="ml-auto flex gap-2 max-sm:hidden"
         >
           <NavLinks />
         </nav>
@@ -68,7 +68,7 @@ export function SiteHeader() {
                 Log in
               </ButtonLink>
               <ButtonLink
-                href="/for-owners"
+                href="/sign-up"
                 variant="brand"
                 size="lg"
                 className="hidden sm:inline-flex"
