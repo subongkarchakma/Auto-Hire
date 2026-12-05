@@ -27,6 +27,7 @@ npm run format     # prettier --write on **/*.{ts,tsx}
 
 npm run db:backfill-roles                      # set role="customer" on users without one
 npm run db:set-role -- --email a@b.c --role admin   # bootstrap/recover a single role
+npm run db:link-owner -- --email a@b.c         # link demo vehicles to an owner (fill-only)
 ```
 
 - There is no test runner, no CI, and no codegen/migrations. Don't invent `npm test`; verify with `npm run typecheck`, `npm run lint`, and manual dev-server checks.

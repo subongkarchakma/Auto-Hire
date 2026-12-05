@@ -1,17 +1,21 @@
 import "server-only"
 
+import type { ObjectId } from "mongodb"
+
 import type { Vehicle } from "@/lib/types/vehicle"
 import { db } from "@/lib/db/mongo"
 
 /**
  * Shape of a `vehicles` document. `_id` is the catalogue's human-readable
  * listing id, so `Vehicle.id` is always the document's `_id` as a string —
- * there is no separate `id` field. `bookingVersion`, `createdAt` and
- * `updatedAt` are concurrency metadata kept out of the public `Vehicle`
- * shape.
+ * there is no separate `id` field. `ownerId`, `bookingVersion`, `createdAt`
+ * and `updatedAt` are server-side bookkeeping kept out of the public
+ * `Vehicle` shape.
  */
 type VehicleDocument = Omit<Vehicle, "id"> & {
   _id: string
+  /** Owner's `user._id`. Written by `npm run db:link-owner`. */
+  ownerId: ObjectId
   bookingVersion: number
   createdAt: Date
   updatedAt: Date
@@ -20,11 +24,11 @@ type VehicleDocument = Omit<Vehicle, "id"> & {
 const vehicleCollection = db.collection<VehicleDocument>("vehicles")
 
 /**
- * Concurrency metadata stays server-side: every read projects it out, so the
- * DTO only has to remap `_id` onto `Vehicle.id`.
+ * Server-side bookkeeping stays off the wire: every read projects it out, so
+ * the DTO only has to remap `_id` onto `Vehicle.id`.
  */
 const withoutMetadata = {
-  projection: { bookingVersion: 0, createdAt: 0, updatedAt: 0 },
+  projection: { ownerId: 0, bookingVersion: 0, createdAt: 0, updatedAt: 0 },
 } as const
 
 function toVehicle(doc: VehicleDocument): Vehicle {

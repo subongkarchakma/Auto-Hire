@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:backfill-roles": "node --env-file=.env scripts/backfill-roles.mjs",
     "db:set-role": "node --env-file=.env scripts/set-role.mjs",
-    "db:seed-vehicles": "node --env-file=.env scripts/seed-vehicles.mjs"
+    "db:seed-vehicles": "node --env-file=.env scripts/seed-vehicles.mjs",
+    "db:link-owner": "node --env-file=.env scripts/link-owner.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
