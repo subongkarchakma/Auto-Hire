@@ -1,21 +1,24 @@
 /**
- * Thin fetch wrapper for the Express backend.
+ * Thin fetch wrapper for the Express backend, server-side only.
  *
  * It handles the two things every API call needs — a fresh access token and
  * a typed failure — and leaves every decision (redirects, toasts, retry
  * prompts) to the caller. Nothing here navigates or mutates app state.
  *
+ * The JWT is minted here from the incoming browser request's session
+ * cookie via `auth.api.getToken`, so it exists only inside Route Handlers
+ * and never reaches browser code. Tokens are minted per call and never
+ * cached: module scope is shared across requests, so a cached token would
+ * leak one caller's credentials to another.
+ *
  * Requires `NEXT_PUBLIC_API_BASE_URL` in `.env`.
  */
+import "server-only"
+
+import { auth } from "@/lib/auth"
 
 /** Base URL of the Express backend, e.g. `http://localhost:5000`. */
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
-
-/** Same-origin Better Auth endpoint that mints a JWT for the session. */
-const TOKEN_ENDPOINT = "/api/auth/token"
-
-/** Refresh the token this long before it actually expires. */
-const TOKEN_SKEW_MS = 60_000
 
 /**
  * A request that did not succeed.
@@ -54,17 +57,18 @@ export class BackendForbiddenError extends BackendError {
 
 export type BackendFetchOptions = Omit<RequestInit, "headers"> & {
   headers?: Record<string, string>
+  /**
+   * Headers of the incoming browser request. The session cookie travels in
+   * them; the JWT is minted from them here, on the server, and attached to
+   * the outgoing request as `Authorization: Bearer <jwt>`.
+   */
+  requestHeaders: Headers
 }
-
-/** Cached JWT and the wall-clock time at which it must be replaced. */
-let cachedToken: { value: string; expiresAt: number } | null = null
 
 /**
  * Call the backend with `path` (relative to `NEXT_PUBLIC_API_BASE_URL`) and
- * a Bearer token attached.
+ * a freshly minted Bearer token attached.
  *
- * - 401 refreshes the token and retries the request exactly once, then
- *   throws {@link BackendAuthError}.
  * - 403 throws {@link BackendForbiddenError}.
  * - Every other non-2xx status throws {@link BackendError}, including the
  *   backend's 503 `auth_unavailable`, which is never retried here because
@@ -73,36 +77,49 @@ let cachedToken: { value: string; expiresAt: number } | null = null
  */
 export async function backendFetch(
   path: string,
-  options: BackendFetchOptions = {}
+  options: BackendFetchOptions
 ): Promise<Response> {
-  const { headers, ...init } = options
+  const { headers, requestHeaders, ...init } = options
 
-  const send = (token: string): Promise<Response> =>
-    fetch(resolveUrl(path), {
-      ...init,
-      headers: {
-        ...headers,
-        Authorization: `Bearer ${token}`,
-      },
-    })
-
-  let response = await send(await getToken())
-
-  if (response.status === 401) {
-    // The token may have been revoked or expired early: start over once.
-    cachedToken = null
-    response = await send(await getToken())
-
-    if (response.status === 401) {
-      throw await toBackendError(response)
-    }
-  }
+  const response = await fetch(resolveUrl(path), {
+    ...init,
+    headers: {
+      ...headers,
+      Authorization: `Bearer ${await mintToken(requestHeaders)}`,
+    },
+  })
 
   if (!response.ok) {
     throw await toBackendError(response)
   }
 
   return response
+}
+
+/**
+ * Relay a failure from {@link backendFetch} as the backend's own
+ * `{ error, message }` envelope, preserving its status. Anything that is
+ * not a `BackendError` never reached the backend and is logged here.
+ */
+export function backendErrorResponse(
+  error: unknown,
+  context: string
+): Response {
+  if (error instanceof BackendError) {
+    return Response.json(
+      { error: error.code, message: error.message },
+      { status: error.status >= 400 ? error.status : 500 }
+    )
+  }
+
+  console.error(`[api] ${context}:`, error)
+  return Response.json(
+    {
+      error: "internal_error",
+      message: "Something went wrong. Please try again.",
+    },
+    { status: 500 }
+  )
 }
 
 /** Join a request path onto the configured backend base URL. */
@@ -120,83 +137,31 @@ function resolveUrl(path: string): string {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`
 }
 
-/** Return the cached token, minting a new one when it is missing or stale. */
-async function getToken(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAt > Date.now()) {
-    return cachedToken.value
-  }
-
-  const token = await fetchToken()
-  cachedToken = { value: token, expiresAt: readExpiry(token) - TOKEN_SKEW_MS }
-  return token
-}
-
 /**
- * Mint a JWT for the current session. This is a same-origin request, so the
- * session cookie travels with it and no CORS preflight is involved.
+ * Mint a JWT for the caller's session, server-side. A missing or expired
+ * session surfaces as a 401-typed error, matching how the backend reports
+ * its own `invalid_token`.
  */
-async function fetchToken(): Promise<string> {
-  let response: Response
+async function mintToken(requestHeaders: Headers): Promise<string> {
+  let token: string | null = null
+
   try {
-    response = await fetch(TOKEN_ENDPOINT, { credentials: "include" })
+    token = (await auth.api.getToken({ headers: requestHeaders })).token
   } catch {
-    throw new BackendError(
-      "Could not reach the authentication service.",
-      0,
-      "token_unavailable"
-    )
+    // The session middleware rejects a missing/expired session with a 401;
+    // treated as "signed out" below rather than an outage.
+    token = null
   }
 
-  if (response.status === 401) {
+  if (typeof token !== "string" || token === "") {
     throw new BackendAuthError(
       "Your session has expired. Please sign in again.",
       401,
       "session_expired"
     )
   }
-  if (!response.ok) {
-    throw new BackendError(
-      "Could not mint an access token.",
-      response.status,
-      "token_unavailable"
-    )
-  }
 
-  const body = (await response.json().catch(() => null)) as {
-    token?: unknown
-  } | null
-  if (typeof body?.token !== "string" || body.token === "") {
-    throw new BackendError(
-      "The authentication service returned an empty token.",
-      response.status,
-      "token_unavailable"
-    )
-  }
-
-  return body.token
-}
-
-/**
- * Read `exp` from a token's payload without verifying it — this only decides
- * when to refresh, and the backend still verifies everything. An unreadable
- * payload simply means "do not cache".
- */
-function readExpiry(token: string): number {
-  const segment = token.split(".")[1]
-  if (!segment) return 0
-
-  try {
-    const base64 = segment.replace(/-/g, "+").replace(/_/g, "/")
-    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4)
-    const payload = JSON.parse(atob(padded)) as { exp?: unknown }
-    if (typeof payload.exp === "number" && Number.isFinite(payload.exp)) {
-      return payload.exp * 1000
-    }
-  } catch {
-    // Falls through to "never cache".
-  }
-
-  return 0
+  return token
 }
 
 /** Turn a failed response into the typed error the caller can catch. */

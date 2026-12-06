@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { vehicleLocations } from "@/lib/data/vehicle-catalog"
+import { addDays, localTimeZone, todayInTz } from "@/lib/date"
 import {
   Select,
   SelectContent,
@@ -33,17 +34,6 @@ const vehicleTypes = [
 type DateErrors = {
   pickup?: string
   return?: string
-}
-
-function toLocalISODate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${date.getFullYear()}-${month}-${day}`
-}
-
-function addDays(isoDate: string, days: number) {
-  const [year, month, day] = isoDate.split("-").map(Number)
-  return toLocalISODate(new Date(year, month - 1, day + days))
 }
 
 function FieldLabel({
@@ -80,7 +70,7 @@ export function SearchCard() {
   const [vehicleType, setVehicleType] = useState<string>("any")
   const [errors, setErrors] = useState<DateErrors>({})
 
-  const today = toLocalISODate(new Date())
+  const today = todayInTz(localTimeZone())
   const minReturn = pickupDate ? addDays(pickupDate, 1) : today
   const pickupId = `${ids}-pickup`
   const returnId = `${ids}-return`

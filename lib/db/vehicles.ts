@@ -47,3 +47,14 @@ export async function getVehicleById(id: string): Promise<Vehicle | undefined> {
   const doc = await vehicleCollection.findOne({ _id: id }, withoutMetadata)
   return doc ? toVehicle(doc) : undefined
 }
+
+/** Several vehicles by `_id`, with the same projection as every read. */
+export async function getVehiclesByIds(ids: string[]): Promise<Vehicle[]> {
+  if (ids.length === 0) return []
+
+  const docs = await vehicleCollection
+    .find({ _id: { $in: ids } }, withoutMetadata)
+    .toArray()
+
+  return docs.map(toVehicle)
+}

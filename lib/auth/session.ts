@@ -16,10 +16,17 @@ export type ServerSessionResult =
  * Server-side session lookup that separates "no session" from "could not
  * verify". Infrastructure failures are logged and reported as `unavailable`
  * so callers can fail closed instead of guessing.
+ *
+ * Route Handlers pass the incoming request's headers; Server Components
+ * omit them and read the current request via `headers()`.
  */
-export async function getServerSession(): Promise<ServerSessionResult> {
+export async function getServerSession(
+  requestHeaders?: Headers
+): Promise<ServerSessionResult> {
   try {
-    const session = await auth.api.getSession({ headers: await headers() })
+    const session = await auth.api.getSession({
+      headers: requestHeaders ?? (await headers()),
+    })
 
     return session
       ? { status: "authenticated", session }
