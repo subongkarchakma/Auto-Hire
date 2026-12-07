@@ -20,7 +20,8 @@ type BookingRow = Booking & {
   } | null
 }
 
-const statusLabels: Record<Booking["status"], string> = {
+/** Shared so the customer and owner lists cannot drift apart. */
+export const statusLabels: Record<Booking["status"], string> = {
   pending: "Pending",
   approved: "Approved",
   rejected: "Rejected",
@@ -28,7 +29,7 @@ const statusLabels: Record<Booking["status"], string> = {
   completed: "Completed",
 }
 
-const statusVariants: Record<Booking["status"], BadgeVariant> = {
+export const statusVariants: Record<Booking["status"], BadgeVariant> = {
   pending: "secondary",
   approved: "default",
   rejected: "destructive",

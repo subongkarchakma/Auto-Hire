@@ -64,3 +64,31 @@ export async function getBookingsForCustomer(
 
   return docs.map(toBooking)
 }
+
+/**
+ * A booking plus the renter's id, for the owner-side list. The public
+ * `Booking` shape deliberately omits both party ids, so this widens it
+ * rather than leaking `customerId` into the customer-facing DTO.
+ */
+export type BookingWithCustomer = Booking & { customerId: string }
+
+/**
+ * One owner's bookings, newest first — every request made against the
+ * vehicles that owner holds (the `ownerId` snapshotted at creation, so a
+ * later ownership change never rewrites history). As with the customer
+ * read, the caller's id is part of the query itself: another owner's
+ * records are never fetched, and there is no post-filter to forget.
+ */
+export async function getBookingsForOwner(
+  ownerId: string
+): Promise<BookingWithCustomer[]> {
+  const docs = await bookingCollection
+    .find({ ownerId: new ObjectId(ownerId) })
+    .sort({ createdAt: -1 })
+    .toArray()
+
+  return docs.map((doc) => ({
+    ...toBooking(doc),
+    customerId: doc.customerId.toHexString(),
+  }))
+}

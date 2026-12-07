@@ -62,9 +62,7 @@ export default function RegisterPage() {
     }
 
     if (data) {
-      toast.success(
-        "Account registered successfully! Welcome to Auto-Hire!"
-      )
+      toast.success("Account registered successfully! Welcome to Auto-Hire!")
       router.push("/")
     }
   }
