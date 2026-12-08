@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { ObjectId } from "mongodb"
+import { ObjectId } from "mongodb"
 
 import type { Vehicle } from "@/lib/types/vehicle"
 import { db } from "@/lib/db/mongo"
@@ -39,6 +39,20 @@ function toVehicle(doc: VehicleDocument): Vehicle {
 /** Every vehicle, in storage order (the seeded catalogue order). */
 export async function getVehicles(): Promise<Vehicle[]> {
   const docs = await vehicleCollection.find({}, withoutMetadata).toArray()
+  return docs.map(toVehicle)
+}
+
+/**
+ * The listings one owner holds, in storage order. The ownership test lives
+ * inside the query itself (`ownerId` is a real `user._id` written by
+ * `npm run db:link-owner`), so an owner only ever receives their own rows and
+ * unavailable units stay included. Same bookkeeping projection as every read.
+ */
+export async function getVehiclesForOwner(ownerId: string): Promise<Vehicle[]> {
+  const docs = await vehicleCollection
+    .find({ ownerId: new ObjectId(ownerId) }, withoutMetadata)
+    .toArray()
+
   return docs.map(toVehicle)
 }
 
