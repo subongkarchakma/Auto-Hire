@@ -1,28 +1,34 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import {
   CalendarDaysIcon,
   CarFrontIcon,
   ClipboardListIcon,
   HeartIcon,
   LayoutDashboardIcon,
+  LogOutIcon,
   ReceiptTextIcon,
   ShieldCheckIcon,
   UserRoundIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react"
+import { toast } from "sonner"
 
+import { authClient } from "@/lib/auth-client"
 import type { Role } from "@/lib/auth/roles"
 import { cn } from "@/lib/utils"
 
 type NavItem = {
   label: string
-  href: string
+  /** Omitted for action items, which render as buttons instead of links. */
+  href?: string
   icon: LucideIcon
   roles: readonly Role[]
+  /** Runs an in-place action instead of navigating. */
+  action?: "sign-out"
 }
 
 type NavSection = {
@@ -31,6 +37,9 @@ type NavSection = {
 }
 
 const everyRole: readonly Role[] = ["customer", "owner", "admin"]
+// Admins manage the platform, not the marketplace: they get no renting
+// navigation at all, so the ADMINISTRATION Overview is their only one.
+const renterRoles: readonly Role[] = ["customer", "owner"]
 
 /**
  * Dashboard navigation is role-aware on the client for presentation only.
@@ -44,19 +53,19 @@ const navSections: NavSection[] = [
         label: "Overview",
         href: "/dashboard",
         icon: LayoutDashboardIcon,
-        roles: everyRole,
+        roles: renterRoles,
       },
       {
         label: "My rentals",
         href: "/dashboard/rentals",
         icon: CalendarDaysIcon,
-        roles: everyRole,
+        roles: renterRoles,
       },
       {
         label: "Favorites",
         href: "/dashboard/favorites",
         icon: HeartIcon,
-        roles: everyRole,
+        roles: renterRoles,
       },
     ],
   },
@@ -80,6 +89,12 @@ const navSections: NavSection[] = [
   {
     title: "Administration",
     items: [
+      {
+        label: "Overview",
+        href: "/admin",
+        icon: LayoutDashboardIcon,
+        roles: ["admin"],
+      },
       {
         label: "All users",
         href: "/admin/users",
@@ -109,14 +124,21 @@ const navSections: NavSection[] = [
         icon: UserRoundIcon,
         roles: everyRole,
       },
+      {
+        label: "Sign out",
+        icon: LogOutIcon,
+        roles: ["admin"],
+        action: "sign-out",
+      },
     ],
   },
 ]
 
 function isActive(pathname: string, href: string) {
-  return href === "/dashboard"
-    ? pathname === "/dashboard"
-    : pathname === href || pathname.startsWith(`${href}/`)
+  // Root sections (`/dashboard`, `/admin`) match only their own path so
+  // the Overview item does not stay lit across every nested page.
+  if (href === "/dashboard" || href === "/admin") return pathname === href
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 
 export function DashboardNav({
@@ -127,6 +149,16 @@ export function DashboardNav({
   onNavigate?: () => void
 }) {
   const pathname = usePathname()
+  const router = useRouter()
+
+  // Same sequence as the shell footer's sign-out, so the nav entry behaves
+  // identically — only its placement differs.
+  const handleSignOut = async () => {
+    await authClient.signOut()
+    toast.success("Signed out.")
+    router.push("/")
+    router.refresh()
+  }
 
   const sections = navSections
     .map((section) => ({
@@ -144,8 +176,31 @@ export function DashboardNav({
           </p>
           <ul className="mt-2 flex flex-col gap-0.5">
             {section.items.map((item) => {
-              const active = isActive(pathname, item.href)
               const Icon = item.icon
+              const itemClass = cn(
+                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors",
+                item.href && isActive(pathname, item.href)
+                  ? "bg-brand-soft text-brand-strong"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )
+
+              if (item.action === "sign-out") {
+                return (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className={itemClass}
+                    >
+                      <Icon aria-hidden className="size-4 shrink-0" />
+                      {item.label}
+                    </button>
+                  </li>
+                )
+              }
+
+              if (!item.href) return null
+              const active = isActive(pathname, item.href)
 
               return (
                 <li key={item.href}>
@@ -153,12 +208,7 @@ export function DashboardNav({
                     href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
-                      active
-                        ? "bg-brand-soft text-brand-strong"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    )}
+                    className={itemClass}
                   >
                     <Icon aria-hidden className="size-4 shrink-0" />
                     {item.label}

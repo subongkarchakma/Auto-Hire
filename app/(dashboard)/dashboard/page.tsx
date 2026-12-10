@@ -55,8 +55,12 @@ function linksForRole(role: Role): QuickLink[] {
       href: "/admin/vehicles",
       icon: ShieldCheckIcon,
       title: "Moderation queue",
-      description: "Approve or reject listings waiting for review.",
+      description: "Review listing details and manage vehicle availability.",
     })
+
+    // Admins manage the platform, not the catalogue: the customer-facing
+    // browse CTA is hidden for them (Profile stays).
+    return links.filter((link) => link.href !== "/vehicles")
   }
 
   return links

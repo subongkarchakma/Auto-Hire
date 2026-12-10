@@ -125,7 +125,7 @@ export default function LoginPage() {
                 </Field>
 
                 <FieldDescription className="text-center">
-                  Don&apos;t Have an account? <Link href="/signup">SignUp</Link>
+                  Don&apos;t Have an account? <Link href="/sign-up">SignUp</Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>

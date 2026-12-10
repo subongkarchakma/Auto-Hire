@@ -103,10 +103,13 @@ export function DashboardShell({
 
           <div className="mt-2 flex items-center justify-between gap-2">
             <Badge variant="secondary">{roleLabels[user.role]}</Badge>
-            <Button variant="ghost" size="sm" onClick={handleSignOut}>
-              <LogOutIcon aria-hidden />
-              Sign out
-            </Button>
+            {/* Admins sign out from the nav's ACCOUNT section instead. */}
+            {user.role !== "admin" ? (
+              <Button variant="ghost" size="sm" onClick={handleSignOut}>
+                <LogOutIcon aria-hidden />
+                Sign out
+              </Button>
+            ) : null}
           </div>
         </div>
       </aside>
@@ -143,16 +146,18 @@ export function DashboardShell({
                 />
               </div>
 
-              <div className="border-t border-border/70 p-3">
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={handleSignOut}
-                >
-                  <LogOutIcon aria-hidden />
-                  Sign out
-                </Button>
-              </div>
+              {user.role !== "admin" ? (
+                <div className="border-t border-border/70 p-3">
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={handleSignOut}
+                  >
+                    <LogOutIcon aria-hidden />
+                    Sign out
+                  </Button>
+                </div>
+              ) : null}
             </SheetContent>
           </Sheet>
 
