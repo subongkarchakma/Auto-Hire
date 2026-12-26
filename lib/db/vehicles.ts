@@ -1,6 +1,6 @@
 import "server-only"
 
-import { ObjectId } from "mongodb"
+import { ObjectId, type Filter } from "mongodb"
 
 import type { Vehicle } from "@/lib/types/vehicle"
 import { db } from "@/lib/db/mongo"
@@ -71,4 +71,64 @@ export async function getVehiclesByIds(ids: string[]): Promise<Vehicle[]> {
     .toArray()
 
   return docs.map(toVehicle)
+}
+
+/**
+ * One vehicle as the admin list shows it (M11 Stage 5): the public shape
+ * plus the two bookkeeping fields the page needs — `ownerId` for joining
+ * the owner's display name/email (never rendered itself) and `createdAt`
+ * for the inspect panel. `bookingVersion` and `updatedAt` stay excluded,
+ * so no write-token or server timestamp leaves the database.
+ */
+export type AdminVehicle = Vehicle & {
+  /** Owner's `user._id` as a hex string — a join key, not display data. */
+  ownerId: string
+  createdAt: Date | null
+}
+
+type GetAllVehiclesForAdminOptions = {
+  /** Substring matched literally against name, model or catalogue id. */
+  q?: string
+  /** `true` = active only, `false` = inactive only, absent = every listing. */
+  availability?: boolean
+}
+
+/** Escapes regex metacharacters so a search term matches literally. */
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+/**
+ * Every listing for the admin vehicles page, in the seeded catalogue
+ * order (same order as `getVehicles()` so snapshot comparisons stay
+ * deterministic). Read-only by design (D3): this helper only ever runs
+ * `find` — availability itself is changed exclusively through the
+ * admin availability endpoint, never here.
+ */
+export async function getAllVehiclesForAdmin({
+  q,
+  availability,
+}: GetAllVehiclesForAdminOptions = {}): Promise<AdminVehicle[]> {
+  const filter: Filter<VehicleDocument> = {}
+
+  const query = q?.trim()
+  if (query) {
+    const pattern = new RegExp(escapeRegExp(query), "i")
+    filter.$or = [{ name: pattern }, { model: pattern }, { _id: pattern }]
+  }
+  if (typeof availability === "boolean") filter.available = availability
+
+  const docs = await vehicleCollection
+    .find(filter, { projection: { bookingVersion: 0, updatedAt: 0 } })
+    .toArray()
+
+  return docs.map((doc) => {
+    const { _id, ownerId, ...fields } = doc
+    return {
+      ...fields,
+      id: _id,
+      ownerId: String(ownerId ?? ""),
+      createdAt: doc.createdAt ?? null,
+    }
+  })
 }
