@@ -172,6 +172,34 @@ export function AdminRentalList({ rows }: { rows: AdminRentalRow[] }) {
                     </dd>
                   </div>
                 </dl>
+
+                {/* M11 Stage 7: read-only detail in a native <details>, so
+                    the card keeps zero client JS. Dates, total and the
+                    requested date stay above — never duplicated here. */}
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-sm text-muted-foreground select-none">
+                    Inspect
+                  </summary>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-border/70 bg-muted/30 p-3 text-xs">
+                    <dt className="text-muted-foreground">Timezone</dt>
+                    <dd className="text-right">{booking.timezone}</dd>
+                    <dt className="text-muted-foreground">Unit price</dt>
+                    <dd className="text-right">
+                      {formatUsd(booking.unitPrice)} ·{" "}
+                      {rentalTypeLabels[booking.rentalType]}
+                    </dd>
+                    <dt className="text-muted-foreground">Payment attempts</dt>
+                    <dd className="text-right">
+                      {booking.payment?.attempts ?? 0}
+                    </dd>
+                    <dt className="text-muted-foreground">Paid at</dt>
+                    <dd className="text-right">
+                      {booking.payment?.paidAt
+                        ? formatShortDate(booking.payment.paidAt.slice(0, 10))
+                        : "—"}
+                    </dd>
+                  </dl>
+                </details>
               </div>
             </div>
 
